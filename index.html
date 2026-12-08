@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PictoVocab — Learn English Words with Pictures</title>
+<style>
+  :root{
+    --bg1:#0f172a; --bg2:#1e293b; --card:#ffffff; --ink:#0f172a;
+    --accent:#6366f1; --accent2:#22d3ee; --good:#10b981; --bad:#ef4444;
+    --muted:#64748b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height:100vh; color:var(--ink);
+    background:radial-gradient(1200px 600px at 10% -10%, #312e81 0%, transparent 60%),
+               radial-gradient(1000px 500px at 100% 0%, #0e7490 0%, transparent 55%),
+               linear-gradient(160deg, var(--bg1), var(--bg2));
+    display:flex; justify-content:center; padding:24px;
+  }
+  .app{width:100%; max-width:760px;}
+  header{text-align:center; color:#fff; margin-bottom:18px;}
+  header h1{font-size:30px; letter-spacing:.5px;
+    background:linear-gradient(90deg,#a5b4fc,#67e8f9); -webkit-background-clip:text;
+    background-clip:text; color:transparent;}
+  header p{color:#cbd5e1; font-size:13px; margin-top:6px;}
+  .toolbar{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:14px;}
+  .chip{border:1px solid rgba(255,255,255,.25); color:#e2e8f0; background:rgba(255,255,255,.08);
+    padding:7px 14px; border-radius:999px; cursor:pointer; font-size:13px; transition:.2s;}
+  .chip.active{background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#fff; border-color:transparent;}
+  .statbar{display:flex; justify-content:space-between; color:#e2e8f0; font-size:13px;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12);
+    border-radius:14px; padding:10px 16px; margin-bottom:16px;}
+  .statbar b{color:#fff; font-size:16px;}
+  .streak{color:#fbbf24;}
+  .card{background:var(--card); border-radius:22px; padding:28px; box-shadow:0 24px 60px rgba(0,0,0,.35);}
+  .picture{font-size:96px; text-align:center; line-height:1.1;}
+  .pos{text-align:center; color:var(--muted); font-size:13px; margin:6px 0 2px;}
+  .word{text-align:center; font-size:34px; font-weight:700; color:var(--accent); margin-bottom:4px;}
+  .speak{display:block; margin:6px auto 18px; border:none; background:#eef2ff; color:var(--accent);
+    padding:8px 16px; border-radius:999px; cursor:pointer; font-size:13px;}
+  .qhint{text-align:center; color:var(--muted); font-size:14px; margin-bottom:14px;}
+  .opts{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .opt{border:2px solid #e2e8f0; background:#f8fafc; border-radius:14px; padding:16px;
+    font-size:16px; cursor:pointer; transition:.15s; text-align:center;}
+  .opt:hover{border-color:var(--accent); transform:translateY(-2px);}
+  .opt.good{background:var(--good); color:#fff; border-color:var(--good);}
+  .opt.bad{background:var(--bad); color:#fff; border-color:var(--bad);}
+  .opt:disabled{cursor:default;}
+  .footer{margin-top:22px; text-align:center; color:var(--muted); font-size:13px;}
+  .btn{border:none; background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#fff;
+    padding:12px 26px; border-radius:12px; font-size:15px; cursor:pointer; font-weight:600;}
+  .hide{display:none;}
+  .big{text-align:center; padding:14px 0;}
+  .big .score{font-size:46px; font-weight:800; color:var(--accent);}
+  .big p{color:var(--muted); margin:8px 0 18px;}
+  .progress{height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin-top:18px;}
+  .bar{height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:.4s;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🧩 PictoVocab</h1>
+    <p>Remember English words with pictures — tap the correct meaning</p>
+  </header>
+  <div class="toolbar" id="lists"></div>
+  <div class="statbar">
+    <span>Score <b id="score">0</b></span>
+    <span class="streak">🔥 Streak <b id="streak">0</b></span>
+    <span>Round <b id="qnum">1/10</b></span>
+  </div>
+  <div class="card" id="game">
+    <div class="picture" id="pic">🌊</div>
+    <div class="pos" id="pos">n.</div>
+    <div class="word" id="word">abandon</div>
+    <button class="speak" onclick="speak()">🔊 Listen</button>
+    <div class="qhint">Which meaning is correct?</div>
+    <div class="opts" id="opts"></div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+  </div>
+  <div class="card hide" id="result">
+    <div class="big">
+      <div class="score" id="finalScore">0</div>
+      <p id="finalMsg">Nice work!</p>
+      <button class="btn" onclick="restart()">Play again</button>
+    </div>
+  </div>
+  <div class="footer">Built with AI · words from CET-4 / IELTS / Advanced English</div>
+</div>
+<script>
+const LISTS = {
+ "CET-4":[
+  {w:"abandon",p:"v.",m:"放弃；抛弃",e:"🚪"},
+  {w:"beneficial",p:"adj.",m:"有益的",e:"🍎"},
+  {w:"generate",p:"v.",m:"产生；生成",e:"⚡"},
+  {w:"robust",p:"adj.",m:"强健的；稳健的",e:"💪"},
+  {w:"bias",p:"n.",m:"偏见",e:"⚖️"},
+  {w:"detection",p:"n.",m:"探测；察觉",e:"🔍"},
+  {w:"facilitate",p:"v.",m:"促进；使便利",e:"🛟"},
+  {w:"incentive",p:"n.",m:"激励；动机",e:"🎯"},
+  {w:"pending",p:"adj.",m:"待处理的",e:"⏳"},
+  {w:"advocate",p:"v.",m:"提倡；拥护",e:"📣"}
+ ],
+ "IELTS":[
+  {w:"sustainable",p:"adj.",m:"可持续的",e:"🌱"},
+  {w:"comprehensive",p:"adj.",m:"全面的；综合的",e:"📚"},
+  {w:"inevitable",p:"adj.",m:"不可避免的",e:"🌋"},
+  {w:"hypothesis",p:"n.",m:"假说",e:"🧪"},
+  {w:"mitigate",p:"v.",m:"减轻；缓和",e:"🧊"},
+  {w:"predominant",p:"adj.",m:"主要的；占优势的",e:"👑"},
+  {w:"deteriorate",p:"v.",m:"恶化",e:"📉"},
+  {w:"ambitious",p:"adj.",m:"有雄心的",e:"🚀"},
+  {w:"phenomenon",p:"n.",m:"现象",e:"🌈"},
+  {w:"scrutiny",p:"n.",m:"仔细审查",e:"🔬"}
+ ],
+ "Adv. English":[
+  {w:"eloquent",p:"adj.",m:"雄辩的；有说服力的",e:"🎤"},
+  {w:"meticulous",p:"adj.",m:"一丝不苟的",e:"🧵"},
+  {w:"ubiquitous",p:"adj.",m:"无处不在的",e:"🌐"},
+  {w:"pragmatic",p:"adj.",m:"务实的",e:"🔧"},
+  {w:"resilient",p:"adj.",m:"有韧性的",e:"🎋"},
+  {w:"ambiguous",p:"adj.",m:"模棱两可的",e:"🌫️"},
+  {w:"tenacious",p:"adj.",m:"坚韧不拔的",e:"🪢"},
+  {w:"candid",p:"adj.",m:"坦率的",e:"😊"},
+  {w:"profound",p:"adj.",m:"深刻的",e:"🧠"},
+  {w:"diligent",p:"adj.",m:"勤勉的",e:"📖"}
+ ]
+};
+let curList="CET-4", deck=[], idx=0, score=0, streak=0, lock=false;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function buildToolbar(){
+  const t=document.getElementById('lists'); t.innerHTML='';
+  Object.keys(LISTS).forEach(k=>{
+    const c=document.createElement('div');
+    c.className='chip'+(k===curList?' active':''); c.textContent=k;
+    c.onclick=()=>{curList=k; buildToolbar(); restart();};
+    t.appendChild(c);
+  });
+}
+function restart(){
+  deck=shuffle(LISTS[curList].slice());
+  idx=0; score=0; streak=0; lock=false;
+  document.getElementById('game').classList.remove('hide');
+  document.getElementById('result').classList.add('hide');
+  render();
+}
+function render(){
+  if(idx>=deck.length){return finish();}
+  const item=deck[idx];
+  document.getElementById('pic').textContent=item.e;
+  document.getElementById('pos').textContent=item.p;
+  document.getElementById('word').textContent=item.w;
+  document.getElementById('score').textContent=score;
+  document.getElementById('streak').textContent=streak;
+  document.getElementById('qnum').textContent=(idx+1)+'/'+deck.length;
+  document.getElementById('bar').style.width=(idx/deck.length*100)+'%';
+  lock=false;
+  const others=LISTS[curList].filter(x=>x.w!==item.w);
+  const wrong=shuffle(others.slice()).slice(0,3).map(x=>x.m);
+  const opts=shuffle([item.m,...wrong]);
+  const box=document.getElementById('opts'); box.innerHTML='';
+  opts.forEach(o=>{
+    const b=document.createElement('button'); b.className='opt'; b.textContent=o;
+    b.onclick=()=>choose(b,o,item.m); box.appendChild(b);
+  });
+}
+function choose(btn,chosen,correct){
+  if(lock) return; lock=true;
+  const all=[...document.querySelectorAll('.opt')];
+  all.forEach(b=>b.disabled=true);
+  if(chosen===correct){
+    btn.classList.add('good'); streak++;
+    const gain=10+Math.min(streak*2,20); score+=gain;
+    setTimeout(()=>{idx++; render();},650);
+  }else{
+    btn.classList.add('bad');
+    all.find(b=>b.textContent===correct).classList.add('good');
+    streak=0;
+    setTimeout(()=>{idx++; render();},1100);
+  }
+  document.getElementById('score').textContent=score;
+  document.getElementById('streak').textContent=streak;
+}
+function finish(){
+  document.getElementById('game').classList.add('hide');
+  document.getElementById('result').classList.remove('hide');
+  document.getElementById('finalScore').textContent=score;
+  const r=score/(deck.length*10);
+  document.getElementById('finalMsg').textContent =
+    r>=0.9?"Outstanding! 🌟": r>=0.7?"Great job! 👏": r>=0.5?"Keep practising! 💡":"Try again — you'll get there! 🌱";
+}
+function speak(){
+  if('speechSynthesis' in window){
+    const u=new SpeechSynthesisUtterance(deck[idx].w);
+    u.lang='en-US'; u.rate=.9; speechSynthesis.speak(u);
+  }
+}
+buildToolbar(); restart();
+</script>
+</body>
+</html>
